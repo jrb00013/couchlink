@@ -102,6 +102,22 @@ fi
 encode_fps="${COUCHLINK_ENCODE_FPS:-$capture_fps}"
 source_mode="${COUCHLINK_CAPTURE_SOURCE:-picker}"
 window_title="${COUCHLINK_CAPTURE_WINDOW:-}"
+
+# Live mid-session switch (scripts/switch-capture-for-game.sh + in-page
+# SwitchCaptureWindow) writes `$ROOT/.run/capture-window-override`. That file
+# must beat the host's *launch-time* inherited COUCHLINK_CAPTURE_WINDOW —
+# otherwise maybe_respawn silently reverts MUA↔MK switches (issue #118,
+# live 2026-11-29: env still said pcsx2 after .env was edited to 30522).
+_override_file="${COUCHLINK_ROOT:-$ROOT}/.run/capture-window-override"
+if [[ -f "$_override_file" ]]; then
+  _override_title="$(tr -d '\r\n' <"$_override_file" | head -c 512)"
+  if [[ -n "$_override_title" ]]; then
+    window_title="$_override_title"
+    export COUCHLINK_CAPTURE_WINDOW="$_override_title"
+    export COUCHLINK_CAPTURE_SOURCE=window
+    source_mode="window"
+  fi
+fi
 if [[ -n "$window_title" ]]; then
   source_mode="window"
 fi
